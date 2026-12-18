@@ -1,21 +1,55 @@
-# Hi, I'm Omar - Shadow Labs
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/hero-light.svg">
+    <img alt="GHOST — Shadow Labs" src="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/hero-light.svg" width="880">
+  </picture>
+</p>
 
-I build websites and Discord bots from Egypt. Through my studio **Shadow Labs**, I make fast, modern websites for brands, shops, clinics and restaurants, and all-in-one Discord bots (welcome, tickets, protection) plus full server setups.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/about-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/about-light.svg">
+    <img alt="about" src="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/about-light.svg" width="880">
+  </picture>
+</p>
 
-## What I do
-- **Business websites**: storefronts, order systems with live price calculation, booking and cash-on-delivery flows
-- **Discord bots**: all-in-one bots with a welcome system, ticket support and server protection
-- **Server setup**: channels, roles, permissions and bot configuration, done right
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/stack-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/stack-light.svg">
+    <img alt="stack" src="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/stack-light.svg" width="880">
+  </picture>
+</p>
 
-## Tech I work with
-TypeScript / JavaScript, Next.js & React, Tailwind CSS, Node.js & discord.js, Prisma & Postgres, Vercel
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/stats-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/stats-light.svg">
+    <img alt="stats" src="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/stats-light.svg" width="880">
+  </picture>
+</p>
 
-## Selected work
-- **Shadow Labs order site**: my studio site with a multi-step order form and live pricing: https://shadow-labs-web.vercel.app/
-- **Campus dashboard**: multi-tenant student dashboard (Next.js 15, Prisma, NextAuth v5, Tailwind)
-- **Discord GuardBot**: protection-focused bot for Discord servers
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/projects-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/projects-light.svg">
+    <img alt="projects" src="https://raw.githubusercontent.com/oghost2250/oghost2250/main/assets/projects-light.svg" width="880">
+  </picture>
+</p>
 
-## Work with me
-- Order or get a quote: https://shadow-labs-web.vercel.app/
-- Instagram: [@shadow_labs.eg](https://instagram.com/shadow_labs.eg)
-- Based in Egypt, available for remote work with international clients
+<p align="center">
+  <a href="https://shadow-labs-web.vercel.app/">Shadow Labs</a> ·
+  <a href="https://github.com/oghost2250/midterm-schedule">Midterm Finder</a> ·
+  <a href="https://github.com/oghost2250/omar-dev">CyberGuard</a> ·
+  <a href="https://github.com/oghost2250/campus-dashboard">Campus Dashboard</a> ·
+  <a href="https://github.com/oghost2250/cyberguard-portfolio">GuardBot Portfolio</a>
+</p>
+
+## Connect
+
+[Website](https://shadow-labs-web.vercel.app/) · [Instagram](https://instagram.com/shadow_labs.eg) · [Email](mailto:o.tarek2250@gmail.com)
+
+```bash
+git push origin main
+```
