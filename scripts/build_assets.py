@@ -2,8 +2,13 @@
 """Build the animated SVG pieces of the profile README from a portrait image.
 
 Usage: python3 scripts/build_assets.py [path/to/portrait.png]
-Writes assets/hero-{dark,light}.svg, assets/about-{dark,light}.svg,
-assets/stack-{dark,light}.svg
+
+The portrait is turned into a hard two-tone pixel mark: cells above a luminance
+threshold are drawn, everything else stays background. No gradients, so the
+shape still reads at the size GitHub displays it (~200 px).
+
+Writes assets/hero-{dark,light}.svg, about-{dark,light}.svg,
+stack-{dark,light}.svg, projects-{dark,light}.svg
 """
 import os, sys
 from PIL import Image
@@ -11,6 +16,12 @@ from PIL import Image
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(HERE, "assets")
 PORTRAIT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ASSETS, "portrait.png")
+
+# Fractional crop of the source that frames the Ghost head (tuned on the logo).
+PORTRAIT_CROP = (0.2065, 0.0109, 0.7717, 0.5761)
+PORTRAIT_COLS = 44
+PORTRAIT_HI = 150   # bright tone: the lit planes of the mask
+PORTRAIT_LO = 90    # mid tone: the outline and shadow detail
 
 THEMES = {
     "dark": dict(bg="#0d1117", grid="#161b22", p1="#e9d5ff", p2="#c084fc",
@@ -40,45 +51,44 @@ FONT = {
 STYLE = """<style>
 .c{{opacity:0;animation:pop .34s ease-out both;transform-box:fill-box;transform-origin:center}}
 .t{{opacity:0;animation:fade .55s ease-out both}}
-.g{{opacity:0;animation:grow .55s ease-out both;transform-box:fill-box;transform-origin:bottom}}
 .d{{transform:scaleX(0);transform-box:fill-box;transform-origin:left;animation:draw .5s ease-out both}}
 .cur{{animation:blink 1.1s steps(1,end) infinite}}
 @keyframes pop{{from{{opacity:0;transform:scale(.12)}}to{{opacity:1;transform:scale(1)}}}}
 @keyframes fade{{from{{opacity:0;transform:translateY(6px)}}to{{opacity:1;transform:translateY(0)}}}}
-@keyframes grow{{from{{opacity:0;transform:scaleY(.02)}}to{{opacity:1;transform:scaleY(1)}}}}
 @keyframes draw{{from{{transform:scaleX(0)}}to{{transform:scaleX(1)}}}}
 @keyframes blink{{0%,49%{{opacity:1}}50%,100%{{opacity:0}}}}
 text{{font-family:{mono}}}
 </style>""".format(mono=MONO)
 
 
-def portrait_grid(path, cols=26, rows=26):
+def despeckle(grid, keep_neighbors=1):
+    n = len(grid)
+    out = [row[:] for row in grid]
+    for y in range(n):
+        for x in range(n):
+            if not grid[y][x]:
+                continue
+            nb = 0
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                yy, xx = y + dy, x + dx
+                if 0 <= yy < n and 0 <= xx < n and grid[yy][xx]:
+                    nb += 1
+            if nb <= keep_neighbors:
+                out[y][x] = False
+    return out
+
+
+def portrait_mask(path, cols=PORTRAIT_COLS, crop=PORTRAIT_CROP):
+    """Two hard tones, no gradient: bright cells and outline cells."""
     im = Image.open(path).convert("L")
     w, h = im.size
-    s = min(w, h)
-    im = im.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s))
-    im = im.resize((cols, rows), Image.LANCZOS)
-    return [[im.getpixel((x, y)) for x in range(cols)] for y in range(rows)]
-
-
-def ramp(level, theme):
-    """level 0..4 or None for background."""
-    c = THEMES[theme]
-    return {4: c["hot"], 3: c["p1"], 2: c["p2"], 1: c["p3"], 0: c["p4"]}.get(level)
-
-
-def quant(lum, theme):
-    if lum < 26:
-        return None
-    if lum < 60:
-        return 0
-    if lum < 110:
-        return 1
-    if lum < 160:
-        return 2
-    if lum < 210:
-        return 3
-    return 4
+    box = (int(crop[0] * w), int(crop[1] * h), int(crop[2] * w), int(crop[3] * h))
+    small = im.crop(box).resize((cols, cols), Image.BOX)
+    hi = [[small.getpixel((x, y)) >= PORTRAIT_HI for x in range(cols)] for y in range(cols)]
+    hi = despeckle(hi)
+    lo = [[small.getpixel((x, y)) >= PORTRAIT_LO and not hi[y][x] for x in range(cols)] for y in range(cols)]
+    lo = despeckle(lo, 0)
+    return hi, lo
 
 
 def rect(x, y, w, h, fill, delay, rx=2):
@@ -101,35 +111,33 @@ def wordmark_cells(text, scale, x0, y0):
     return out
 
 
-def hero(theme, cells):
+def hero(theme, mask):
+    hi_mask, lo_mask = mask
     c = THEMES[theme]
-    W, H = 880, 258
-    CW, COLS, ROWS = 8, 26, 26
-    px, py = 0, 34
+    cols = len(hi_mask)
+    CW = 5
+    PW = cols * CW
+    W, H = 880, 272
+    px, py = 0, 28
     s = 19
-    wm_x = px + COLS * CW + 34
+    wm_x = px + PW + 34
     wm_y = 46
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="GHOST, Shadow Labs">' % (W, H, W, H),
              '<rect width="%d" height="%d" fill="%s"/>' % (W, H, c["bg"]),
-             STYLE]
-    # faint contribution grid behind the portrait
-    for y in range(ROWS):
-        for x in range(COLS):
-            parts.append('<rect x="%d" y="%d" width="%d" height="%d" rx="2" fill="%s"/>'
-                         % (px + x * CW, py + y * CW, CW - 2, CW - 2, c["grid"]))
-    # portrait
-    for y, row in enumerate(cells):
-        for x, lum in enumerate(row):
-            lvl = quant(lum, theme)
-            if lvl is None:
-                continue
-            d = 0.05 + (x + y) * 0.028
-            parts.append(rect(px + x * CW, py + y * CW, CW - 2, CW - 2, ramp(lvl, theme), d))
-    # wordmark
+             '<defs><pattern id="pg" width="%d" height="%d" patternUnits="userSpaceOnUse">'
+             '<rect width="%d" height="%d" fill="%s"/></pattern></defs>' % (CW, CW, CW - 1, CW - 1, c["grid"]),
+             STYLE,
+             '<rect x="%d" y="%d" width="%d" height="%d" fill="url(#pg)"/>' % (px, py, PW, PW)]
+    for grid, colour in ((lo_mask, c["p4"]), (hi_mask, c["p1"] if theme == "dark" else c["hot"])):
+        for y, row in enumerate(grid):
+            for x, on in enumerate(row):
+                if not on:
+                    continue
+                d = 0.05 + (x + y) * 0.016
+                parts.append(rect(px + x * CW, py + y * CW, CW - 1, CW - 1, colour, d, rx=1))
     for (x, y, li, ci) in wordmark_cells("GHOST", s, wm_x, wm_y):
         d = 0.9 + li * 0.42 + ci * 0.006
         parts.append(rect(x, y, s - 2, s - 2, c["accent"], d, rx=3))
-    # text
     parts.append('<text class="t" x="%d" y="%d" font-size="15" fill="%s" style="animation-delay:1.6s">$ whoami</text>'
                  % (wm_x, wm_y - 16, c["muted"]))
     parts.append('<rect class="cur" x="%d" y="%d" width="9" height="16" fill="%s"/>'
@@ -219,7 +227,6 @@ def stack(theme):
     return "\n".join(parts)
 
 
-
 PROJECTS = [
     ("01", "Shadow Labs", "studio site: multi-step order form with live pricing", "Next.js", "live"),
     ("02", "Midterm Finder", "Zewail City midterm date, time and room by student ID", "JavaScript", "live"),
@@ -238,7 +245,7 @@ def projects(theme):
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="projects">' % (W, H, W, H),
              '<rect width="%d" height="%d" fill="%s"/>' % (W, H, c["bg"]),
              STYLE,
-             '<text x="0" y="18" font-size="14" fill="%s">omar@shadowlabs ~ %% projects</text>' % c["accent"],
+             '<text class="t" x="0" y="18" font-size="14" fill="%s" style="animation-delay:.05s">omar@shadowlabs ~ %% projects</text>' % c["accent"],
              '<rect class="cur" x="%d" y="6" width="9" height="15" fill="%s"/>' % (int(len("omar@shadowlabs ~ % projects") * 8.4) + 6, c["accent"])]
     y = top
     for i, (idx, name, desc, lang, tag) in enumerate(PROJECTS):
@@ -261,14 +268,17 @@ def projects(theme):
 
 
 def main():
-    cells = portrait_grid(PORTRAIT)
+    mask = portrait_mask(PORTRAIT)
     os.makedirs(ASSETS, exist_ok=True)
     for theme in ("dark", "light"):
-        open(os.path.join(ASSETS, "hero-%s.svg" % theme), "w").write(hero(theme, cells))
+        open(os.path.join(ASSETS, "hero-%s.svg" % theme), "w").write(hero(theme, mask))
         open(os.path.join(ASSETS, "about-%s.svg" % theme), "w").write(about(theme))
         open(os.path.join(ASSETS, "stack-%s.svg" % theme), "w").write(stack(theme))
         open(os.path.join(ASSETS, "projects-%s.svg" % theme), "w").write(projects(theme))
-    print("wrote hero/about/stack for dark and light from", PORTRAIT)
+    hi, lo = mask
+    print("wrote hero/about/stack/projects for dark and light from", PORTRAIT,
+          "(%d bright + %d outline cells)" % (sum(sum(1 for c in r if c) for r in hi),
+                                              sum(sum(1 for c in r if c) for r in lo)))
 
 
 if __name__ == "__main__":
